@@ -5,7 +5,7 @@ launch_at_login = true
 check_for_updates = false
 auto_install_updates = false
 update_prompt_seen = true
-show_in_menu_bar = true
+show_in_menu_bar = false
 capture_mouse_events = true
 smooth_scroll = false
 vertical_scroll_sensitivity = 14
@@ -18,8 +18,9 @@ ui_scale = "normal"
 device_view_mode = "grid"
 mouse_profile_target = "pointer"
 low_battery_notifications = true
-lock_key_notifications = true
+lock_key_notifications = false
 animate_desktop_switch = true
+theme_dark = "Catppuccin Mocha"
 
 [app_settings.momentum_scrolling]
 enabled = false
@@ -32,7 +33,8 @@ repeat_boost = 135
 [devices]
 
 [devices."serial:2637apxhfpw8"]
-dpi = 1200
+dpi = 1300
+force_sensing = 4442
 
 [devices."serial:2637apxhfpw8".identity]
 display_name = "MX Master 4"
@@ -85,10 +87,29 @@ onboard_profiles = false
 button_spy = false
 sidetone = false
 
+[devices."serial:2637apxhfpw8".bindings]
+HapticPanel = "AppExpose"
+GestureButton = "MissionControl"
+
+[devices."serial:2637apxhfpw8".disabled_gestures.GestureButton]
+Up = "MissionControl"
+Down = "ShowDesktop"
+Left = "PrevTab"
+Right = "NextDesktop"
+Click = "AppExpose"
+
+[devices."serial:2637apxhfpw8".action_ring]
+enabled = false
+haptics = true
+size = "medium"
+
 [devices."serial:2637apxhfpw8".smartshift]
 mode = "ratchet"
 auto_disengage = 255
-tunable_torque = 75
+tunable_torque = 80
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.Top]
+action = "Cut"
 
 [devices."serial:2637apxhfpw8".links."direct:046d:b042".capabilities]
 buttons = true
@@ -112,3 +133,24 @@ disable_keys = false
 onboard_profiles = false
 button_spy = false
 sidetone = false
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.TopRight]
+action = "Copy"
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.Right]
+action = "Paste"
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.BottomRight]
+action = "BrowserForward"
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.Bottom]
+action = "PlayPause"
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.BottomLeft]
+action = "BrowserBack"
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.Left]
+action = "Undo"
+
+[devices."serial:2637apxhfpw8".action_ring.default.slots.TopLeft]
+action = "Redo"
