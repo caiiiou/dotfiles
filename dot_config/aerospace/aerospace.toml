@@ -146,27 +146,19 @@ automatically-unhide-macos-hidden-apps = true
     # See: https://nikitabobko.github.io/AeroSpace/commands#mode
     alt-semicolon = 'mode service'
 
-    [[on-window-detected]]
-        if.app-id = 'com.apple.finder' # Finder
+    [[on-window-detected]] # Finder, Mp3tag
+        if = 'test %{app-bundle-id} = com.apple.finder || test %{app-bundle-id} = app.mp3tag.Mp3tag'
         run = 'layout floating'
-    [[on-window-detected]]
-        if.app-id = 'com.firecore.infuse' # Infuse
+    [[on-window-detected]] # Infuse, Stremio
+        if = 'test %{app-bundle-id} = com.firecore.infuse || test %{app-bundle-id} = com.westbridge.stremio5-mac'
         run = 'move-node-to-workspace 9'
-[[on-window-detected]]
-        if.app-id = 'com.westbridge.stremio5-mac' # Stremio
-        run = 'move-node-to-workspace 9'
-    [[on-window-detected]]
-        if.app-id = 'org.mozilla.firefox' # Firefox
+    [[on-window-detected]] # Firefox, Safari
+        if = 'test %{app-bundle-id} = org.mozilla.firefox || test %{app-bundle-id} = com.apple.Safari'
         run = 'move-node-to-workspace Z'
-    [[on-window-detected]]
-        if.app-id = 'net.kovidgoyal.kitty' # Kitty
-        run = 'move-node-to-workspace 0'
-    [[on-window-detected]]
-        if.app-id = 'com.apple.Safari' # Safari
-        run = 'move-node-to-workspace Z'
-    [[on-window-detected]]
-        if.app-id = 'app.mp3tag.Mp3tag' # Mp3tag
-        run = 'layout floating'
+    [[on-window-detected]] # Kitty
+        if = 'test %{app-bundle-id} = net.kovidgoyal.kitty'
+        run = 'move-node-to-workspace 0' 
+
 
 # 'service' binding mode declaration.
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
