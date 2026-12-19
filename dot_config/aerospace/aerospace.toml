@@ -1,11 +1,14 @@
 # You can use it to add commands th*at run after login to macOS user session.
 # 'start-at-login' needs to be 'true' for 'after-login-command' to work
 # Available commands: https://nikitabobko.github.io/AeroSpace/commands
+config-version = 2
+persistent-workspaces = ["0", "9", "Z"]
+
 after-login-command = []
 
 # You can use it to add commands that run after AeroSpace startup.
 # 'after-startup-command' is run after 'after-login-command'
-# Available commands : https://nikitabobko.github.io/AeroSpace/commands
+
 after-startup-command = ['exec-and-forget sketchybar']
 
 # Notify Sketchybar about workspace change
@@ -141,13 +144,16 @@ automatically-unhide-macos-hidden-apps = true
     alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#mode
-    alt-z = 'mode service'
+    alt-semicolon = 'mode service'
 
     [[on-window-detected]]
         if.app-id = 'com.apple.finder' # Finder
         run = 'layout floating'
     [[on-window-detected]]
         if.app-id = 'com.firecore.infuse' # Infuse
+        run = 'move-node-to-workspace 9'
+[[on-window-detected]]
+        if.app-id = 'com.westbridge.stremio5-mac' # Stremio
         run = 'move-node-to-workspace 9'
     [[on-window-detected]]
         if.app-id = 'org.mozilla.firefox' # Firefox
@@ -157,7 +163,7 @@ automatically-unhide-macos-hidden-apps = true
         run = 'move-node-to-workspace 0'
     [[on-window-detected]]
         if.app-id = 'com.apple.Safari' # Safari
-        run = 'move-node-to-workspace 9'
+        run = 'move-node-to-workspace Z'
     [[on-window-detected]]
         if.app-id = 'app.mp3tag.Mp3tag' # Mp3tag
         run = 'layout floating'
