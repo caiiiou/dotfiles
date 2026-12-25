@@ -1,2 +1,6 @@
 .config/openlogi/*
 !.config/openlogi/config.toml
+**/.DS_Store
+.vim/.netrwhist
+.config/jgit
+**/*.log
