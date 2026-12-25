@@ -1,0 +1,2 @@
+.config/openlogi/*
+!.config/openlogi/config.toml
