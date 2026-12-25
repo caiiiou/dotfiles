@@ -54,12 +54,8 @@ rsgain() {
 _amdl() { /Users/caillou/Coding/Apple-Music-Downloader/download.sh --lib "$@" }
 alias amdl='noglob _amdl'
 
-# igoup <dir>: upload folder
-alias igoup='immich-go upload from-folder'
-# igodry <dir>: dry-run upload
-alias igodry='immich-go upload from-folder --dry-run'
-# igoalbum <dir>: upload, folder names become albums
-alias igoalbum='immich-go upload from-folder --folder-as-album=FOLDER'
+# immich-go always uses central config
+alias immich-go='immich-go --config="$HOME/.config/immich-go/immich-go.toml"'
 
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#A499BE,bold,"
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
