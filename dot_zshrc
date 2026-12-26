@@ -41,6 +41,9 @@ alias cat='bat --paging=never'
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT='-c'
 
+# rsync: remote paths from tab completion are escaped for the remote shell
+export RSYNC_OLD_ARGS=1
+
 # rsgain [folder]: scans ~/Music/<folder>; bare = Liked Songs + Chill
 rsgain() {
   local dirs
