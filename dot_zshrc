@@ -8,6 +8,9 @@ export EDITOR=nvim
 export VISUAL="$EDITOR"
 typeset -U path PATH
 path=(/opt/homebrew/opt/rustup/bin /opt/homebrew/bin /opt/homebrew/sbin /usr/local/opt/Bento4/bin $path ~/.local/bin ~/.cargo/bin)
+# Homebrew headers/libs for C/C++ compilers
+export CPATH=/opt/homebrew/include
+export LIBRARY_PATH=/opt/homebrew/lib
 
 ZSH_THEME="powerlevel10k/powerlevel10k"
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
