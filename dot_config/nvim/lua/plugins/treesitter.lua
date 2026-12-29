@@ -6,7 +6,7 @@ return {
     build = ":TSUpdate",
     config = function()
       require("nvim-treesitter").install({
-        "c", "cpp", "cmake", "make", "lua", "bash", "python",
+        "c", "cpp", "cmake", "make", "lua", "bash", "zsh", "python", "rust",
         "json", "yaml", "toml", "markdown", "markdown_inline",
       })
 

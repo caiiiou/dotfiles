@@ -2,11 +2,36 @@ return {
   {
     "mason-org/mason-lspconfig.nvim",
     dependencies = {
-      { "mason-org/mason.nvim", opts = {} },
+      {
+        "mason-org/mason.nvim",
+        opts = {},
+        config = function(_, opts)
+          require("mason").setup(opts)
+          -- Non-LSP tools (formatters/linters)
+          local tools = { "shfmt", "shellcheck", "prettier" }
+          local registry = require("mason-registry")
+          registry.refresh(function()
+            for _, name in ipairs(tools) do
+              local pkg = registry.get_package(name)
+              if not pkg:is_installed() then
+                pkg:install()
+              end
+            end
+          end)
+        end,
+      },
       "neovim/nvim-lspconfig",
     },
     opts = {
-      ensure_installed = { "clangd", "lua_ls" },
+      ensure_installed = {
+        "clangd",
+        "lua_ls",
+        "rust_analyzer",
+        "pyright",
+        "ruff",
+        "bashls",
+        "marksman",
+      },
     },
   },
 
