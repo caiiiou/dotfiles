@@ -1,13 +1,13 @@
 # p10k instant prompt (keep near top)
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+    source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
 export ZSH="$HOME/.oh-my-zsh"
 export EDITOR=nvim
 export VISUAL="$EDITOR"
 typeset -U path PATH
-path=(/opt/homebrew/bin /opt/homebrew/sbin /usr/local/opt/Bento4/bin $path ~/.local/bin)
+path=(/opt/homebrew/opt/rustup/bin /opt/homebrew/bin /opt/homebrew/sbin /usr/local/opt/Bento4/bin $path ~/.local/bin ~/.cargo/bin)
 
 ZSH_THEME="powerlevel10k/powerlevel10k"
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
@@ -46,15 +46,16 @@ export RSYNC_OLD_ARGS=1
 
 # rsgain [folder]: scans ~/Music/<folder>; bare = Liked Songs + Chill
 rsgain() {
-  local dirs
-  (( $# )) && dirs=("$*") || dirs=("Liked Songs" "Chill")
-  local d; for d in $dirs; do
-    command rsgain easy --skip-existing -p ~/.config/rsgain/presets/main.ini ~/Music/$d
-  done
+    local dirs
+    (($#)) && dirs=("$*") || dirs=("Liked Songs" "Chill")
+    local d
+    for d in $dirs; do
+        command rsgain easy --skip-existing -p ~/.config/rsgain/presets/main.ini ~/Music/$d
+    done
 }
 
 # amdl [flags] <url>: Apple Music download to ~/Music/Liked Songs (--chill for ~/Music/Chill)
-_amdl() { /Users/caillou/Coding/Apple-Music-Downloader/download.sh --lib "$@" }
+_amdl() { /Users/caillou/Coding/Apple-Music-Downloader/download.sh --lib "$@"; }
 alias amdl='noglob _amdl'
 
 # immich-go always uses central config
@@ -62,37 +63,51 @@ alias immich-go='immich-go --config="$HOME/.config/immich-go/immich-go.toml"'
 
 # c1up: Capture One Exports TIFFs -> 12-bit 4:4:4 AVIF -> Immich; trashes TIFFs confirmed on server
 c1up() {
-  setopt local_options extended_glob null_glob
-  local src="$HOME/Desktop/Capture One Exports" cfg="$HOME/.config/immich-go/immich-go.toml"
-  local -a tifs=("$src"/**/(#i)*.tif(|f)(.))
-  (( $#tifs )) || { echo "no TIFFs in $src"; return 1 }
-  local srv=$(sed -nE "s/^server *= *['\"]([^'\"]+)['\"].*/\1/p" "$cfg")
-  local key=$(sed -nE "s/^api-key *= *['\"]([^'\"]+)['\"].*/\1/p" "$cfg")
-  [[ -n $srv && -n $key ]] || { echo "server/api-key missing in $cfg"; return 1 }
-  local tmp=$(mktemp -d) f rel out sha res ok=0 bad=0
-  {
-    local -A avif
-    for f in $tifs; do
-      rel=${f#$src/}; out="$tmp/${rel%.*}.avif"; mkdir -p "${out:h}"
-      echo "converting $rel"
-      # via PNG: heif-enc ignores TIFF ICC profiles
-      sips -s format png "$f" --out "$tmp/.x.png" >/dev/null \
-        && heif-enc -A -q 100 -b 12 -p chroma=444 -p speed=4 -o "$out" "$tmp/.x.png" >/dev/null \
-        && exiftool -q -overwrite_original -tagsFromFile "$f" -all:all "$out" \
-        || { echo "convert failed: $rel"; return 1 }
-      avif[$f]=$out
-    done
-    rm -f "$tmp/.x.png"
-    command immich-go --config="$cfg" upload from-folder --no-ui "$tmp" || { echo "upload failed, nothing deleted"; return 1 }
-    for f in $tifs; do
-      sha=$(shasum -a 1 "${avif[$f]}" | cut -d' ' -f1)
-      res=$(curl -sf -X POST "$srv/api/assets/bulk-upload-check" -H "x-api-key: $key" -H "Content-Type: application/json" \
-        -d "{\"assets\":[{\"id\":\"x\",\"checksum\":\"$sha\"}]}" | jq -r '.results[0] | "\(.reason) \(.isTrashed)"')
-      if [[ $res == "duplicate false" ]]; then trash "$f" && ((ok++))
-      else echo "not on server, kept: ${f#$src/}"; ((bad++)); fi
-    done
-    echo "uploaded $ok, kept $bad"
-  } always { rm -rf "$tmp" }
+    setopt local_options extended_glob null_glob
+    local src="$HOME/Desktop/Capture One Exports" cfg="$HOME/.config/immich-go/immich-go.toml"
+    local -a tifs=("$src"/**/(#i)*.tif(|f)(.))
+    (($#tifs)) || {
+        echo "no TIFFs in $src"; return 1
+    }
+    local srv=$(sed -nE "s/^server *= *['\"]([^'\"]+)['\"].*/\1/p" "$cfg")
+    local key=$(sed -nE "s/^api-key *= *['\"]([^'\"]+)['\"].*/\1/p" "$cfg")
+    [[ -n $srv && -n $key ]] || {
+        echo "server/api-key missing in $cfg"; return 1
+    }
+    local tmp=$(mktemp -d) f rel out sha res ok=0 bad=0
+    {
+        local -A avif
+        for f in $tifs; do
+            rel=${f#$src/}
+            out="$tmp/${rel%.*}.avif"
+            mkdir -p "${out:h}"
+            echo "converting $rel"
+            # via PNG: heif-enc ignores TIFF ICC profiles
+            sips -s format png "$f" --out "$tmp/.x.png" >/dev/null &&
+                heif-enc -A -q 100 -b 12 -p chroma=444 -p speed=4 -o "$out" "$tmp/.x.png" >/dev/null &&
+                exiftool -q -overwrite_original -tagsFromFile "$f" -all:all "$out" ||
+                {
+                    echo "convert failed: $rel"; return 1
+                }
+            avif[$f]=$out
+        done
+        rm -f "$tmp/.x.png"
+        command immich-go --config="$cfg" upload from-folder --no-ui "$tmp" || {
+            echo "upload failed, nothing deleted"; return 1
+        }
+        for f in $tifs; do
+            sha=$(shasum -a 1 "${avif[$f]}" | cut -d' ' -f1)
+            res=$(curl -sf -X POST "$srv/api/assets/bulk-upload-check" -H "x-api-key: $key" -H "Content-Type: application/json" \
+                -d "{\"assets\":[{\"id\":\"x\",\"checksum\":\"$sha\"}]}" | jq -r '.results[0] | "\(.reason) \(.isTrashed)"')
+            if [[ $res == "duplicate false" ]]; then
+                trash "$f" && ((ok++))
+            else
+                echo "not on server, kept: ${f#$src/}"
+                ((bad++))
+            fi
+        done
+        echo "uploaded $ok, kept $bad"
+    } always { rm -rf "$tmp"; }
 }
 
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#A499BE,bold,"
