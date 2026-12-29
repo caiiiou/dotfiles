@@ -64,7 +64,7 @@ alias amdl='noglob _amdl'
 # immich-go always uses central config
 alias immich-go='immich-go --config="$HOME/.config/immich-go/immich-go.toml"'
 
-# c1up: Capture One Exports TIFFs -> 12-bit 4:4:4 AVIF -> Immich; trashes TIFFs confirmed on server
+# c1up: Capture One Exports TIFFs -> lossless 16-bit JPEG XL -> Immich; trashes TIFFs confirmed on server
 c1up() {
     setopt local_options extended_glob null_glob
     local src="$HOME/Desktop/Capture One Exports" cfg="$HOME/.config/immich-go/immich-go.toml"
@@ -79,27 +79,26 @@ c1up() {
     }
     local tmp=$(mktemp -d) f rel out sha res ok=0 bad=0
     {
-        local -A avif
+        local -A jxl
         for f in $tifs; do
             rel=${f#$src/}
-            out="$tmp/${rel%.*}.avif"
+            out="$tmp/${rel%.*}.jxl"
             mkdir -p "${out:h}"
             echo "converting $rel"
-            # via PNG: heif-enc ignores TIFF ICC profiles
-            sips -s format png "$f" --out "$tmp/.x.png" >/dev/null &&
-                heif-enc -A -q 100 -b 12 -p chroma=444 -p speed=4 -o "$out" "$tmp/.x.png" >/dev/null &&
+            # fixed temp name: vips reads [options] from the filename
+            vips copy "$f" "$tmp/.x.jxl[lossless,effort=10]" &&
+                mv "$tmp/.x.jxl" "$out" &&
                 exiftool -q -overwrite_original -tagsFromFile "$f" -all:all "$out" ||
                 {
                     echo "convert failed: $rel"; return 1
                 }
-            avif[$f]=$out
+            jxl[$f]=$out
         done
-        rm -f "$tmp/.x.png"
         command immich-go --config="$cfg" upload from-folder --no-ui "$tmp" || {
             echo "upload failed, nothing deleted"; return 1
         }
         for f in $tifs; do
-            sha=$(shasum -a 1 "${avif[$f]}" | cut -d' ' -f1)
+            sha=$(shasum -a 1 "${jxl[$f]}" | cut -d' ' -f1)
             res=$(curl -sf -X POST "$srv/api/assets/bulk-upload-check" -H "x-api-key: $key" -H "Content-Type: application/json" \
                 -d "{\"assets\":[{\"id\":\"x\",\"checksum\":\"$sha\"}]}" | jq -r '.results[0] | "\(.reason) \(.isTrashed)"')
             if [[ $res == "duplicate false" ]]; then
