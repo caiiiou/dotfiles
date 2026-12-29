@@ -3,6 +3,7 @@
 	email = 63565150+caiiiou@users.noreply.github.com
 [init]
 	defaultBranch = main
+	defaultObjectFormat = sha256
 [pull]
 	rebase = true
 [rebase]
