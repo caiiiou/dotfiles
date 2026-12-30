@@ -63,6 +63,7 @@ alias amdl='noglob _amdl'
 
 # immich-go always uses central config
 alias immich-go='immich-go --config="$HOME/.config/immich-go/immich-go.toml"'
+alias immich-go-mom='command immich-go --config="$HOME/.config/immich-go/mom.toml"'
 
 # c1up: Capture One Exports TIFFs -> lossless 16-bit JPEG XL -> Immich; trashes TIFFs confirmed on server
 c1up() {
@@ -77,23 +78,27 @@ c1up() {
     [[ -n $srv && -n $key ]] || {
         echo "server/api-key missing in $cfg"; return 1
     }
-    local tmp=$(mktemp -d) f rel out sha res ok=0 bad=0
+    local tmp=$(mktemp -d) f rel sha res ok=0 bad=0
+    # effort 9 keeps ~4 cores busy per photo, so encode a few at once
+    local n=$(($(sysctl -n hw.ncpu) / 4)) m=$(($(sysctl -n hw.memsize) / 4294967296))
+    ((m < n)) && n=$m
+    ((n < 1)) && n=1
     {
         local -A jxl
         for f in $tifs; do
             rel=${f#$src/}
-            out="$tmp/${rel%.*}.jxl"
-            mkdir -p "${out:h}"
-            echo "converting $rel"
-            # fixed temp name: vips reads [options] from the filename
-            vips copy "$f" "$tmp/.x.jxl[lossless,effort=10]" &&
-                mv "$tmp/.x.jxl" "$out" &&
-                exiftool -q -overwrite_original -tagsFromFile "$f" -all:all "$out" ||
-                {
-                    echo "convert failed: $rel"; return 1
-                }
-            jxl[$f]=$out
+            jxl[$f]="$tmp/${rel%.*}.jxl"
         done
+        echo "converting $#tifs TIFFs, $n at a time"
+        print -rN -- $tifs | SRC=$src TMP=$tmp xargs -0 -n 1 -P $n zsh -fc '
+            rel=${1#$SRC/} out=$TMP/${rel%.*}.jxl x=$TMP/.x$$.jxl
+            mkdir -p ${out:h}
+            # temp name: vips reads [options] from the filename
+            vips copy $1 "${x}[lossless,effort=9]" && mv $x $out &&
+                exiftool -q -overwrite_original -tagsFromFile $1 -all:all $out && echo "converted $rel" ||
+                { echo "convert failed: $rel"; rm -f $x $out; exit 1 }' _ || {
+            echo "conversion failed, nothing uploaded"; return 1
+        }
         command immich-go --config="$cfg" upload from-folder --no-ui "$tmp" || {
             echo "upload failed, nothing deleted"; return 1
         }
