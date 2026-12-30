@@ -61,9 +61,10 @@ rsgain() {
 _amdl() { /Users/caillou/Coding/Apple-Music-Downloader/download.sh --lib "$@"; }
 alias amdl='noglob _amdl'
 
-# immich-go always uses central config
-alias immich-go='immich-go --config="$HOME/.config/immich-go/immich-go.toml"'
-alias immich-go-mom='command immich-go --config="$HOME/.config/immich-go/mom.toml"'
+# immich-go always uses central config; caffeinate keeps the Mac awake until it finishes
+alias immich-go='caffeinate -i immich-go --config="$HOME/.config/immich-go/immich-go.toml"'
+alias immich-go-mom='caffeinate -i immich-go --config="$HOME/.config/immich-go/mom.toml"'
+alias immich-go-andrew='caffeinate -i immich-go --config="$HOME/.config/immich-go/andrew.toml"'
 
 # c1up: Capture One Exports TIFFs -> lossless 16-bit JPEG XL -> Immich; trashes TIFFs confirmed on server
 c1up() {
@@ -99,7 +100,7 @@ c1up() {
                 { echo "convert failed: $rel"; rm -f $x $out; exit 1 }' _ || {
             echo "conversion failed, nothing uploaded"; return 1
         }
-        command immich-go --config="$cfg" upload from-folder --no-ui "$tmp" || {
+        caffeinate -i immich-go --config="$cfg" upload from-folder --no-ui "$tmp" || {
             echo "upload failed, nothing deleted"; return 1
         }
         for f in $tifs; do
