@@ -17,6 +17,16 @@ plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 zstyle ':omz:update' mode auto
 source $ZSH/oh-my-zsh.sh
 
+# stock _caffeinate stops completing after the command name; hand the rest to that command
+_caffeinate_full() {
+    _arguments -s -S : \
+        '-d[prevent display sleep]' '-i[prevent system idle sleep]' \
+        '-m[prevent disk idle sleep]' '-s[prevent system sleep]' '-u[declare user active]' \
+        '(:)-t[timeout]:seconds' '(:)-w[wait for PID]: :_pids' \
+        '(-)*:: :_normal'
+}
+compdef _caffeinate_full caffeinate
+
 # History
 HISTSIZE=50000
 SAVEHIST=50000
