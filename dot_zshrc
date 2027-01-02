@@ -76,57 +76,7 @@ alias immich-go='caffeinate -i immich-go --config="$HOME/.config/immich-go/immic
 alias immich-go-mom='caffeinate -i immich-go --config="$HOME/.config/immich-go/mom.toml"'
 alias immich-go-andrew='caffeinate -i immich-go --config="$HOME/.config/immich-go/andrew.toml"'
 
-# c1up: Capture One Exports TIFFs -> lossless 16-bit JPEG XL -> Immich; trashes TIFFs confirmed on server
-c1up() {
-    setopt local_options extended_glob null_glob
-    local src="$HOME/Desktop/Capture One Exports" cfg="$HOME/.config/immich-go/immich-go.toml"
-    local -a tifs=("$src"/**/(#i)*.tif(|f)(.))
-    (($#tifs)) || {
-        echo "no TIFFs in $src"; return 1
-    }
-    local srv=$(sed -nE "s/^server *= *['\"]([^'\"]+)['\"].*/\1/p" "$cfg")
-    local key=$(sed -nE "s/^api-key *= *['\"]([^'\"]+)['\"].*/\1/p" "$cfg")
-    [[ -n $srv && -n $key ]] || {
-        echo "server/api-key missing in $cfg"; return 1
-    }
-    local tmp=$(mktemp -d) f rel sha res ok=0 bad=0
-    # effort 9 keeps ~4 cores busy per photo, so encode a few at once
-    local n=$(($(sysctl -n hw.ncpu) / 4)) m=$(($(sysctl -n hw.memsize) / 4294967296))
-    ((m < n)) && n=$m
-    ((n < 1)) && n=1
-    {
-        local -A jxl
-        for f in $tifs; do
-            rel=${f#$src/}
-            jxl[$f]="$tmp/${rel%.*}.jxl"
-        done
-        echo "converting $#tifs TIFFs, $n at a time"
-        print -rN -- $tifs | SRC=$src TMP=$tmp xargs -0 -n 1 -P $n zsh -fc '
-            rel=${1#$SRC/} out=$TMP/${rel%.*}.jxl x=$TMP/.x$$.jxl
-            mkdir -p ${out:h}
-            # temp name: vips reads [options] from the filename
-            vips copy $1 "${x}[lossless,effort=9]" && mv $x $out &&
-                exiftool -q -overwrite_original -tagsFromFile $1 -all:all $out && echo "converted $rel" ||
-                { echo "convert failed: $rel"; rm -f $x $out; exit 1 }' _ || {
-            echo "conversion failed, nothing uploaded"; return 1
-        }
-        caffeinate -i immich-go --config="$cfg" upload from-folder --no-ui "$tmp" || {
-            echo "upload failed, nothing deleted"; return 1
-        }
-        for f in $tifs; do
-            sha=$(shasum -a 1 "${jxl[$f]}" | cut -d' ' -f1)
-            res=$(curl -sf -X POST "$srv/api/assets/bulk-upload-check" -H "x-api-key: $key" -H "Content-Type: application/json" \
-                -d "{\"assets\":[{\"id\":\"x\",\"checksum\":\"$sha\"}]}" | jq -r '.results[0] | "\(.reason) \(.isTrashed)"')
-            if [[ $res == "duplicate false" ]]; then
-                trash "$f" && ((ok++))
-            else
-                echo "not on server, kept: ${f#$src/}"
-                ((bad++))
-            fi
-        done
-        echo "uploaded $ok, kept $bad"
-    } always { rm -rf "$tmp"; }
-}
+alias c1up=~/Scripts/c1up.zsh
 
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#A499BE,bold,"
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
